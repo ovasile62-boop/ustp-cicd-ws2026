@@ -1,0 +1,49 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - name: Find the successful Build run for this commit
+        id: find-run
+        run: |
+          run_id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow build.yml --commit "$GITHUB_SHA" --event push --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          if [ -z "$run_id" ] || [ "$run_id" = "null" ]; then
+            echo "No successful Build run found for commit $GITHUB_SHA. Tag a commit on main whose Build run has finished." >&2
+            exit 1
+          fi
+          echo "Using Build run $run_id"
+          echo "run-id=$run_id" >> "$GITHUB_OUTPUT"
+
+      - name: Download web app from the Build run
+        uses: actions/download-artifact@v4
+        with:
+          name: web-app
+          path: dist
+          run-id: ${{ steps.find-run.outputs.run-id }}
+          github-token: ${{ github.token }}
+
+      - name: Package web app
+        run: |
+          cd dist
+          zip -r "../ustp-tetris-${TAG}.zip" .
+
+      - name: Create GitHub release
+        run: |
+          gh release create "$TAG" "ustp-tetris-${TAG}.zip" \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --title "USTP CI/CD Tetris ${TAG}" \
+            --generate-notes
