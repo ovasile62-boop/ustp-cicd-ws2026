@@ -1,0 +1,20 @@
+{
+  "version": "0.2",
+  "language": "en",
+  "words": [
+    "vscode",
+    "cicd",
+    "ustp",
+    "Tetris",
+    "Vite",
+    "TypeScript",
+    "Dependabot",
+    "Ubuntu",
+    "npm",
+    "Node.js"
+  ],
+  "ignorePaths": [
+    "node_modules/**",
+    "dist/**"
+  ]
+}
