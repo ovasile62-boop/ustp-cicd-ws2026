@@ -11,7 +11,7 @@ A browser-playable Tetris game built with TypeScript and Vite. This repository i
 
 The game is published on GitHub Pages: <https://ovasile62-boop.github.io/ustp-cicd-ws2026/>
 
-## Developer instructions
+## Developer instructionicles
 
 ### Prerequisites
 
