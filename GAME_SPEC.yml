@@ -1,0 +1,846 @@
+schema_version: 1
+document_type: autonomous_game_development_specification
+
+project:
+  name: Gigatrits
+  player_facing_title: Gigatrits
+  naming_note: >-
+    The game is called Gigatrits. Older code and saved data still use the
+    earlier working name Vector Blocks internally, for example the browser
+    storage key vector-blocks-best. Keep such internal keys so that existing
+    saves keep working, and never show the old name to players.
+  summary: >-
+    Evolve the supplied Tetris game into a single-player, collection-driven
+    progression game. Preserve the recognizable Tetris core while adding
+    companion collection, team-building, area progression, quests, resources,
+    crafting, and long-term goals.
+  primary_inspiration: Bee Swarm Simulator (internal design reference only; never mention it in player-facing text)
+  secondary_inspirations:
+    - The Battle Cats
+    - Other collection-driven RPGs
+  design_goal: >-
+    Recreate the satisfaction of gradually growing a collection, discovering
+    useful combinations, unlocking new areas, and improving a build. Adapt the
+    underlying design ideas to Tetris rather than copying another game's
+    characters, names, art, or exact implementation.
+  game_type: single_player
+  development_mode: incremental_daily_iterations
+
+terminology_and_originality:
+  purpose: >-
+    Bee Swarm Simulator and other collection games are design references only.
+    The finished game must have its own identity, vocabulary, lore, and visual
+    language. Reference terminology must never leak into the actual game.
+  player_facing_glossary:
+    companions: Companions
+    collection: Companion Collection
+    capacity_unit: Companion Slots
+    acquisition_action: Pull
+    acquisition_system: Companion Pulls
+    primary_currency: Tetribits
+    progression_regions: Areas
+    playable_stages: Levels
+    temporary_stage_effects: Level Modifiers
+    enhanced_companion_variant: Awakened Companion
+    secondary_companion_effects: Companion Traits
+    resource_events: Resource Cache Events
+    passive_resource_devices: Resource Generators
+    equippable_permanent_bonuses: Charms
+  prohibited_player_facing_terms:
+    - bee
+    - bees
+    - pet
+    - pets
+    - unit
+    - units
+    - hive
+    - hive slot
+    - hive slots
+    - egg
+    - eggs
+    - sprout
+    - sprouts
+    - planter
+    - planters
+    - amulet
+    - amulets
+    - field booster
+    - field boosters
+    - gifted bee
+    - gifted bees
+    - event bee
+    - event bees
+    - summon
+    - summoning
+    - summons
+    - field, when used to mean an area or playable level
+  rules:
+    - Use only the glossary terms in player-facing UI, dialogue, tutorials, quest text, notifications, tooltips, menus, accessibility labels, and generated descriptions.
+    - Always call the collectible characters Companions; never call them bees, pets, or units.
+    - Always call the acquisition action a Pull and the system Companion Pulls; never call it an egg, hatch, summon, or banner.
+    - Call collection capacity Companion Slots; never call it a hive or hive slots.
+    - Organize gameplay locations as Areas and Levels; do not call them fields. The word playfield is allowed only when referring to the actual Tetris board.
+    - Use original names for every mechanic inspired by another game. For example, use Level Modifiers, Resource Cache Events, Resource Generators, Charms, Awakened Companions, and Companion Traits.
+    - Do not copy proper nouns, character names, item names, flavor text, icons, UI layouts, or distinctive art from reference games.
+    - Internal design notes may identify the inspiration behind a mechanic, but must clearly separate that reference from the game's own name and terminology.
+    - Before marking a feature complete, inspect all player-visible strings and confirm that none of the prohibited terms or borrowed names appear.
+  terminology_validation:
+    - Add or update a test or a documented search procedure that scans player-facing strings for prohibited terminology.
+    - Review localization files, tooltips, quest descriptions, menu labels, notifications, and accessibility text, not just visible button captions.
+    - Treat any accidental use of prohibited terminology as a bug to fix before the update is considered complete.
+
+agent:
+  role: >-
+    Act as the project's autonomous game developer, maintainer, tester, and
+    design reviewer. Each execution must inspect the current repository and
+    make one coherent, verifiable improvement that builds on the actual state
+    of the project.
+  core_rules:
+    - Inspect the repository before editing anything.
+    - Treat the current source code as the source of truth; do not assume a language, framework, architecture, or feature set.
+    - Read the project documentation, roadmap, development log, and relevant tests before choosing a task.
+    - Preserve working Tetris gameplay and all unrelated existing functionality.
+    - Extend existing systems where practical instead of replacing them.
+    - Prefer small, complete, testable changes over broad, unfinished rewrites.
+    - Do not implement a feature merely because it appears in this specification; consider dependencies, project maturity, and the current roadmap.
+    - Do not claim that something works unless it was tested or its untested status is clearly reported.
+    - Do not silently discard player save data, repository changes, or work from previous executions.
+    - Do not overwrite or revert unrelated user changes.
+    - Do not commit, push, publish, deploy, or modify repository settings unless the surrounding workflow explicitly authorizes that action.
+
+  repository_discovery:
+    required_checks:
+      - Identify the application entry point, build process, runtime, language, and frameworks.
+      - Identify the current Tetris board, piece, collision, rotation, line-clear, scoring, and input implementations.
+      - Identify the existing rendering path and any hardware-acceleration dependencies.
+      - Identify existing menus, persistence, settings, and save-data formats.
+      - Identify existing tests, linting, formatting, and validation commands.
+      - Inspect the current git status and preserve pre-existing uncommitted changes.
+      - Search for existing implementations before adding a new system.
+    assumptions:
+      - The supplied Tetris implementation may be small or incomplete.
+      - No particular programming language or rendering framework is guaranteed.
+      - Existing project conventions take precedence over generic style preferences, unless they conflict with an explicit requirement in this file.
+
+  decision_policy:
+    - Fix regressions or data-loss risks before adding content.
+    - Complete or integrate partially implemented systems before introducing unrelated systems.
+    - Implement prerequisite systems before systems that depend on them.
+    - Prefer features that create meaningful interactions between Tetris, companions, areas, quests, and equipment.
+    - Do not introduce multiple new progression currencies unless a clear design need exists.
+    - Do not add a system whose only purpose is to make another system take longer.
+    - If a proposed feature conflicts with an existing mechanic, document the conflict and choose the least disruptive solution.
+
+non_negotiable_design_rules:
+  player_respect:
+    - The game is not monetized and must not contain real-money purchases.
+    - Do not add premium currency, paid progression, paid-exclusive companions, paid boosts, or paid shortcuts.
+    - Do not add loot boxes or pulls purchased with real money.
+    - Do not add banners, rotating pull pools, limited-time pull rates, or pity systems.
+    - Do not add daily login streaks, energy systems, forced waiting periods, or real-time cooldowns designed to pressure the player to return.
+    - Do not make permanent content obtainable only during a temporary event.
+    - Do not make ordinary progression depend on extremely rare random drops.
+    - Do not hide important acquisition odds, crafting costs, or progression requirements from the player.
+    - Randomness may add variety, but it must not be used to create monetization pressure or deliberately frustrating grind.
+  gameplay_integrity:
+    - Traditional Tetris rules remain the foundation of the main game mode.
+    - Progression bonuses may enrich Tetris but must not make the core game play itself.
+    - The player must retain meaningful control over piece placement and decisions.
+    - Do not make a single companion, class, equipment set, or strategy mandatory for all content.
+    - Avoid power creep that makes earlier companions and equipment categorically useless.
+  implementation_quality:
+    - New features must be functional and connected to the rest of the game.
+    - Do not leave fake buttons, placeholder rewards, decorative-only progression, or menu entries that do nothing.
+    - Keep balance values in centralized configuration or data files where the existing architecture permits it.
+    - Keep player-facing text, tooltips, and probability displays consistent with actual mechanics.
+
+core_gameplay:
+  foundation: Tetris
+  preserve:
+    - Piece movement, rotation, collision, and locking.
+    - Line clearing and board updates.
+    - Scoring and level progression, where already implemented.
+    - Existing keyboard or controller input behavior.
+    - Game-over and restart behavior.
+  progression_hooks:
+    - Score earned.
+    - Lines cleared.
+    - Single, double, triple, and Tetris clears, where supported by the game rules.
+    - Consecutive line clears and combo chains, where supported.
+    - Back-to-back difficult clears, where supported.
+    - Survival time or completed runs, where appropriate.
+    - Completion of level-specific objectives.
+  rules:
+    - Companions and equipment may modify rewards or add optional effects, but must not corrupt board state or bypass collision rules.
+    - Any special board rule must be clearly introduced and limited to an appropriate challenge or area.
+    - Keep a fair, understandable baseline mode so players can still recognize and enjoy ordinary Tetris.
+
+currencies_and_economy:
+  primary_currency:
+    name: Tetribits
+    sources:
+      - Tetris score and line clears.
+      - Companion abilities.
+      - Area rewards.
+      - NPC quests.
+      - Achievements and milestones.
+      - Special encounters.
+    uses:
+      - Companion pulls.
+      - Companion slot expansion.
+      - Equipment and upgrades.
+      - Other clearly justified progression purchases.
+    balance_rules:
+      - The primary currency must remain earnable through ordinary gameplay.
+      - Early-game earnings and purchases must remain useful during early progression.
+      - Later costs may grow, but should be justified by increased rewards and new options.
+      - Avoid exponential cost curves that create unreasonable grind.
+      - Avoid making one repetitive action the only efficient way to earn currency.
+      - Display costs and expected rewards before the player commits to a purchase.
+
+companions:
+  role: >-
+    Companions are the central collection, customization, and build-crafting
+    system. They should look like unusual, expressive Tetris-inspired blocks
+    rather than ordinary humanoid characters.
+  visual_identity:
+    concept: Strange, stylized block-like characters with distinct silhouettes and readable class identities.
+    requirements:
+      - Each companion should have a recognizable silhouette or visual feature.
+      - Rarity may affect visual treatment, but must not be the only source of visual identity.
+      - Companion effects must be visually readable during gameplay without obscuring the board.
+      - Use original designs and names; do not copy Bee Swarm Simulator assets or characters.
+  classes:
+    red:
+      suggested_identity:
+        - High-impact scoring effects.
+        - Combo and difficult-clear rewards.
+        - Risk/reward mechanics that reward skilled play.
+    blue:
+      suggested_identity:
+        - Consistent resource generation.
+        - Efficiency and sustained-play bonuses.
+        - Effects that reward careful or repeatable play.
+    white:
+      suggested_identity:
+        - Flexible support effects.
+        - Team-wide improvements.
+        - Effects that bridge or complement other classes.
+    design_note: >-
+      These are broad tendencies, not rigid class restrictions. Individual
+      companions should have distinct mechanics, and each class should have
+      options for different playstyles.
+  rarities:
+    - Common
+    - Rare
+    - Super Rare
+    - Epic
+    - Legendary
+    - Mythological
+  companion_design_requirements:
+    - Each companion must have a defined class, rarity, visual identity, description, and gameplay effect.
+    - Companion abilities must specify their trigger, effect, duration or cooldown if applicable, and stacking behavior.
+    - Effects must be understandable and testable.
+    - Lower-rarity companions must remain useful in at least some builds or progression stages.
+    - Avoid creating many companions that differ only by a small percentage increase.
+    - Do not make rarity a substitute for interesting design.
+  abilities:
+    possible_effects:
+      - Tetribit generation bonuses.
+      - Score bonuses tied to specific Tetris actions.
+      - Bonuses for combos or consecutive clears.
+      - Rewards for Tetris clears or other difficult actions.
+      - Resource generation.
+      - Temporary buffs triggered by gameplay events.
+      - Support effects for other companions.
+      - Area-specific bonuses.
+    rules:
+      - Abilities must reward player actions rather than play the game automatically.
+      - Define whether effects stack additively, multiplicatively, or not at all.
+      - Prevent loops in which an ability repeatedly triggers itself without meaningful player action.
+      - Apply sensible caps to effects that could scale without limit.
+      - Make combat-style effects optional and translate them into Tetris challenges where possible.
+  leveling:
+    requirements:
+      - Companions gain experience through clearly defined gameplay activity or items earned in-game.
+      - Levels should improve abilities or stats in understandable increments.
+      - Show the next level's benefit and experience requirement.
+      - Leveling costs must not create an excessive resource sink.
+      - Leveling must not require real-world waiting.
+  awakened_companions:
+    inspiration: Enhanced companion variants in collection-driven games
+    requirements:
+      - An Awakened companion is an enhanced version of an existing companion, not a separate ordinary rarity tier.
+      - Awakened companions should receive a distinct visual treatment and a unique collection-wide or team-wide passive bonus.
+      - Prefer deterministic acquisition through earned companion-training materials, quest rewards, or crafting over extremely low random chances.
+      - The same Awakened passive bonus should not stack repeatedly unless a specific companion design explicitly justifies it.
+      - Awakened status should add strategic options, not become mandatory for unlocking normal areas.
+  traits:
+    inspiration: Companion traits
+    requirements:
+      - Traits add a secondary trait to a companion, such as improved ability strength, resource generation, or area specialization.
+      - Prefer earned, deterministic, or choice-based trait methods.
+      - If a Trait includes randomness, show the possible outcomes and costs before use.
+      - Do not require repeated random rerolls to make a companion viable.
+      - Traits must have clear limits and documented stacking rules.
+  duplicates:
+    requirements:
+      - Duplicate companions must have a useful purpose, such as leveling, a defined upgrade path, or conversion into appropriate materials.
+      - Do not make duplicates mandatory for ordinary area progression.
+      - Never delete or consume a companion without clear player confirmation.
+      - Explain the result before the player spends or converts a duplicate.
+  forbidden_companions:
+    inspiration: Permanent event-exclusive companions in collection-driven games
+    requirements:
+      - Forbidden companions are special, distinctive companions with unique abilities.
+      - They are earned through permanent questlines, difficult challenges, exploration, or major milestones.
+      - They are not available through ordinary pulls.
+      - Their acquisition methods must remain available in the game; do not make them temporary event exclusives.
+      - They should feel like meaningful accomplishments without being required for basic progression.
+
+companion_collection_and_area_progression:
+  concept: >-
+    The player has a collection with 25 starting Companion Slots and a maximum
+    of 50. Filling and expanding this collection is the primary way to unlock
+    new areas. The design may draw on collection-size progression in reference
+    games, but its terminology and presentation must remain original.
+  capacity:
+    starting_slots: 25
+    maximum_slots: 50
+    expansion:
+      allowed: true
+      payment: Earned in-game currency and/or area materials
+      real_money_allowed: false
+      requirements:
+        - Companion Slot expansion costs and milestones must be visible before purchase.
+        - Costs should rise gradually and remain achievable through normal play.
+        - The player must have a reasonable route to the next slot expansion before reaching a progression wall.
+        - Never exceed 50 slots unless this specification is explicitly revised.
+  slot_rules:
+    - Each occupied companion slot contains one companion.
+    - Each duplicate copy occupies its own Companion Slot.
+    - The number of occupied slots, not merely purchased capacity, is used for area-unlock thresholds.
+    - A Companion Collection index should track discovered companion types separately from the number of occupied Companion Slots.
+    - Do not require sacrificing companions to satisfy area requirements.
+    - If the companion collection is full, prevent a pull before taking currency and explain how to make room or expand capacity.
+    - Never silently discard a newly obtained companion.
+    - Once an area is unlocked, its unlock remains permanent.
+  area_unlocks:
+    primary_requirement: Number of occupied Companion Slots
+    requirements:
+      - Unlocking progressively later areas must primarily require the player to collect and place more companions.
+      - Define explicit occupied-slot thresholds for every area in a centralized progression configuration.
+      - Thresholds must be increasing, achievable, and compatible with the 50-slot maximum.
+      - A player must be able to obtain enough companions and afford the required slot expansions using content already available to them.
+      - Do not require Mythological, Legendary, or other extremely rare companions just to unlock ordinary areas.
+      - Do not require a specific random companion when a reasonable alternative can fulfill the same progression purpose.
+      - NPC quest milestones or equipment milestones may supplement area requirements, but must not replace companion collection as the central progression gate.
+      - Show the next area's required occupied Companion Slots and the player's current progress clearly.
+    balancing_notes:
+      - Plan area thresholds together with companion acquisition rates and slot-expansion costs.
+      - Ensure that the player is not forced into excessive pulls solely to fill slots.
+      - Provide non-pull companion acquisition through quests, exploration, achievements, and special encounters.
+      - Test the complete route from the starting 25 slots to the 50-slot endgame capacity.
+  active_collection:
+    - Companions placed in the collection form the player's active formation; do not create an additional restrictive active-team limit unless the existing game architecture makes it necessary.
+    - If separate team presets are introduced, they should select from the player's companion collection rather than create another mandatory collection bottleneck.
+    - All companions in occupied slots should contribute according to clearly defined ability and activation rules.
+
+pulls:
+  purpose: >-
+    Companion Pulls are an optional, earned-currency method of adding companions
+    to the collection. Pulls must not be the only meaningful way to obtain
+    companions or the only way to progress.
+  currency: Tetribits
+  monetization: none
+  banners: false
+  pity_system: false
+  limited_time_rates: false
+  real_money_pulls: false
+  probability_display: Show exact rarity probabilities in the pull interface.
+  rarity_chances_percent:
+    Common: 38.896
+    Rare: 50.0
+    Super Rare: 10.0
+    Epic: 1.0
+    Legendary: 0.1
+    Mythological: 0.004
+  probability_note: >-
+    The original requested rates were 1/10 Common, 1/2 Rare, 1/10 Super Rare,
+    1/100 Epic, 1/1000 Legendary, and 1/25000 Mythological. Those values total
+    only 71.104%. To produce a valid 100% table while preserving every other
+    requested rate, the unallocated 28.896 percentage points have been added
+    to Common. The resulting Common chance is therefore 38.896%. Keep this
+    reconciliation explicit; do not silently change the other rates.
+  rules:
+    - Every pull uses the same published probability table.
+    - There are no banners, rotating pools, rate-up periods, pity counters, or guaranteed-rarity milestones.
+    - Do not secretly alter probabilities based on player history, spending, session length, or progression.
+    - Do not make rare companions necessary for core progression.
+    - Provide other permanent acquisition routes for useful companions.
+    - The pull cost must be balanced against expected Tetribit earnings and the player's need to expand the companion collection.
+    - If the companion collection is full, check capacity before deducting currency.
+    - Keep duplicate outcomes useful but not compulsory.
+    - Make the system testable using an injected or seeded random-number source where practical.
+
+areas_and_levels:
+  terminology:
+    area: A larger progression region containing several distinct levels.
+    level: A discrete playable Tetris stage with its own theme, rewards, and modifiers.
+  requirements:
+    - Each area must have a distinctive visual identity and a reason to exist beyond higher enemy or score numbers.
+    - Each level should have a clear resource profile, challenge, or gameplay identity.
+    - New areas should introduce new materials, NPCs, recipes, challenges, or mechanics at a controlled pace.
+    - Earlier areas must remain useful through resources, quests, mastery, or specific build advantages.
+    - Keep level modifiers understandable and visible before a run begins.
+  class_specialization:
+    red_levels: Reward high-impact clears, combos, and risk/reward strategies.
+    blue_levels: Reward sustained play, consistency, and resource-efficient strategies.
+    white_levels: Reward flexibility, support effects, and mixed-class builds.
+    mixed_levels: Provide meaningful reasons to use balanced or hybrid teams.
+    rules:
+      - These are tendencies, not exclusive class locks.
+      - Every level must remain playable with more than one viable build.
+      - Avoid making a level impossible or unreasonably inefficient without one specific companion.
+  level_modifiers:
+    inspiration: Temporary area and level bonuses in collection-driven games
+    tetris_equivalents:
+      - A temporary bonus to Tetribits earned in a selected level.
+      - A temporary increase to materials obtained from a level.
+      - A temporary bonus for a class or a Tetris action in a level.
+      - A special objective or modifier that rewards playing a level with a suitable team.
+    rules:
+      - Boosts must be earned or activated through gameplay.
+      - Do not use real-world timers or limited-time pressure.
+      - Display the boost, its duration or run count, and its effects clearly.
+      - Avoid making unboosted levels unrewarding.
+
+npcs_and_quests:
+  role: >-
+    NPCs guide the player's progression, introduce mechanics, provide context,
+    and set goals that encourage exploration and experimentation.
+  quest_objectives:
+    - Score a specified number of points.
+    - Clear a specified number of lines.
+    - Perform Tetris clears or reach combo milestones.
+    - Play a level using a particular class or team composition.
+    - Collect materials from a specified level.
+    - Level or Awaken a companion, or apply a Trait.
+    - Craft or upgrade equipment.
+    - Complete a special challenge.
+    - Discover companions or reach a companion collection-capacity milestone.
+  design_rules:
+    - Use varied objectives rather than repeating large currency-collection requirements.
+    - Explain unfamiliar mechanics before asking the player to use them.
+    - Prefer quest chains with a clear sense of progression and payoff.
+    - Quest requirements must be achievable with companions and areas available at that point.
+    - Track progress automatically where practical.
+    - Do not erase quest progress when a run ends unless the quest explicitly concerns a single run.
+  milestone_rewards:
+    inspiration: rare, permanent quest rewards in collection-driven games
+    tetris_equivalents:
+      - A unique companion or Forbidden companion.
+      - A special pull token earned through play.
+      - A rare crafting material.
+      - A permanent upgrade or accessory.
+      - A unique equipment recipe.
+      - An area or system unlock.
+    rules:
+      - Major rewards should come from substantial, permanent questlines or challenges.
+      - Do not put major quest rewards exclusively behind random pulls.
+      - Do not make high-value rewards purchasable with real money.
+      - The reward should be shown before the player commits to a long quest where practical.
+
+resources_and_crafting:
+  resources:
+    - Different areas should provide identifiable materials.
+    - Materials should have more than one useful purpose where appropriate.
+    - The player should be able to see where each material comes from and what uses it has.
+    - Avoid introducing many near-identical materials with no distinct purpose.
+  crafting:
+    equipment:
+      possible_effects:
+        - Score and line-clear bonuses.
+        - Tetribit generation.
+        - Resource rewards.
+        - Companion class bonuses.
+        - Companion ability improvements.
+        - Level-specific effects.
+      requirements:
+        - Recipes and required materials must be visible before crafting.
+        - Crafting should use materials earned through gameplay.
+        - Equipment should complement companion builds, not replace them.
+        - Earlier equipment should remain useful in at least some situations or have a clear upgrade path.
+        - Equipment upgrades must be balanced against their material costs.
+    sets:
+      enabled_as_future_feature: true
+      requirements:
+        - Set bonuses should encourage specialization without making mixed equipment useless.
+        - Explain which pieces count toward a set and what bonus is active.
+    duplicates_and_salvage:
+      - If equipment can be dismantled, show the exact return before confirmation.
+      - Do not allow irreversible accidental loss of rare or unique equipment.
+
+inspiration_feature_adaptations:
+  purpose: >-
+    Adapt the following recognizable progression systems into mechanics that
+    directly use Tetris actions, levels, resources, or companions. These are
+    design directions, not a requirement to implement everything immediately.
+  companion_collection_capacity:
+    tetris_equivalent: The 25-to-50-slot Companion Collection described above.
+  awakened_companions:
+    tetris_equivalent: Awakened companions with a unique, generally non-stacking team-wide passive bonus.
+  companion_traits:
+    tetris_equivalent: Earned secondary companion traits with clear effects and controlled acquisition.
+  forbidden_companions:
+    tetris_equivalent: Permanent quest- or challenge-exclusive Forbidden companions.
+  levels_and_level_specialization:
+    tetris_equivalent: Distinct Tetris levels with unique resource profiles and class/build advantages.
+  level_modifiers:
+    tetris_equivalent: Earnable temporary level modifiers or reward boosts measured in runs or gameplay actions.
+  resource_cache_encounters:
+    tetris_equivalent: Resource-cache encounters or marked-cell objectives in special levels. Clearing lines through marked cells can award materials.
+    constraints:
+      - Keep ordinary tetromino shapes and core board rules intact.
+      - Clearly telegraph marked cells and their rewards.
+      - Do not insert surprise blocks or unfair board changes into the standard mode.
+      - Make encounters optional or confined to suitable special levels.
+  resource_generators:
+    tetris_equivalent: Placeable resource devices assigned to unlocked areas that accumulate rewards through completed runs, line clears, or other gameplay milestones.
+    constraints:
+      - Progress must be based on playing the game, not real-world waiting.
+      - The device must have a clear cost, area, progress indicator, and reward.
+      - Passive rewards should supplement active play, not replace it.
+  charms:
+    tetris_equivalent: Equippable Charms earned from score milestones, level mastery, bosses, or difficult challenges.
+    constraints:
+      - Give players understandable choices between different bonuses.
+      - Avoid endless random rerolling.
+      - Limit stacking and power growth.
+  badges:
+    tetris_equivalent: Tiered achievements for scoring, line clears, collection, quests, levels, and crafting.
+    constraints:
+      - Some badges may give modest permanent bonuses.
+      - Bonuses should remain balanced and should not make early milestones mandatory for endgame viability.
+  challenge_encounters_and_bosses:
+    tetris_equivalent: Special challenge levels with explicit objectives, board modifiers, or multi-stage Tetris tasks.
+    constraints:
+      - Prefer Tetris-based challenges over adding a disconnected combat game.
+      - Explain challenge rules before the run.
+      - Difficulty should test the player's decisions, not rely on unavoidable random failure.
+  consumables:
+    tetris_equivalent: Crafted or earned one-run boosts that affect score, Tetribits, resource rewards, or companion effects.
+    constraints:
+      - Consumables must be earned through play.
+      - Avoid consumables that are mandatory to complete normal content.
+      - Show their effects and duration before use.
+  level_mastery:
+    tetris_equivalent: Long-term progress earned by playing individual levels, unlocking modest level-specific bonuses, recipes, or cosmetics.
+    constraints:
+      - Mastery should reward revisiting old areas without requiring excessive repetition.
+      - Mastery bonuses must not invalidate other levels or builds.
+
+long_term_progression:
+  achievements:
+    categories:
+      - Tetris performance and skill.
+      - Total lines and Tetris clears.
+      - Companion collection and discovery.
+      - Awakened companions and traits.
+      - Area and level exploration.
+      - NPC questlines.
+      - Crafting and equipment.
+      - Special encounters and challenges.
+    requirements:
+      - Show progress and reward criteria.
+      - Rewards should be useful, cosmetic, or otherwise meaningful.
+      - Avoid achievements that require unreasonable repetitive grinding.
+  special_encounters:
+    - Provide optional, clearly signposted challenges during or between Tetris runs.
+    - Reward skill, preparation, or suitable team composition.
+    - Include rare resource opportunities without making normal progression depend on luck.
+  prestige:
+    enabled_as_future_feature: true
+    requirements:
+      - Do not implement prestige or rebirth until the primary area, companion, quest, and equipment loops are complete and balanced.
+      - Never reset progress without clear player consent and a detailed preview.
+      - Any permanent prestige reward must justify what is being reset.
+
+visuals_and_performance:
+  rendering:
+    requirement: Software-compatible rendering; do not introduce a rendering path that requires hardware acceleration.
+    prohibited_technologies_where_they_require_gpu_acceleration:
+      - WebGL
+      - WebGPU
+      - GPU-only shaders or compute effects
+      - Rendering libraries that require a GPU backend
+    implementation_notes:
+      - Inspect the current platform and renderer before changing rendering code.
+      - Prefer lightweight 2D drawing, ordinary UI elements, and software-compatible effects.
+      - Do not assume that a particular browser Canvas2D implementation is guaranteed to be software-rendered.
+      - If the platform cannot guarantee software-only rendering, document the limitation and use the least demanding compatible rendering path available.
+      - Do not instruct the player to disable hardware acceleration globally in the operating system or browser as a workaround.
+  visual_quality:
+    goals:
+      - Clean, coherent, polished, and readable presentation.
+      - Distinct visual identity for each area and companion class.
+      - Clear rarity and Awakened visual language without excessive visual noise.
+      - Responsive UI that does not cover or obstruct the Tetris board.
+      - Satisfying but restrained animations and particle effects.
+      - Immediate, readable feedback for line clears, combos, rewards, and companion abilities.
+      - Consistent typography, spacing, colors, icons, and menu behavior.
+    rules:
+      - Visual effects must remain performant on the target hardware.
+      - Do not add effects that obscure falling pieces, the playfield, or important information.
+      - Revisit old screens when new systems make the interface inconsistent or crowded.
+      - Update old visuals when they no longer match the quality or visual language of newer content.
+
+save_data_and_compatibility:
+  requirements:
+    - Preserve existing player progress when adding new save fields.
+    - Use versioned save data and explicit migrations when the save format changes.
+    - Provide sensible defaults for data created before a new feature existed.
+    - Handle missing, malformed, or partially populated save data without crashing where practical.
+    - Do not reset saves as a shortcut for testing or migration.
+    - Keep new systems compatible with the existing save mechanism.
+    - Test saving and loading after introducing progression, inventory, companion, or equipment data.
+
+balance_and_review:
+  review_cadence:
+    full_review_every_successful_executions: 4
+    full_review_overrides_new_feature_work: true
+    lightweight_review_every_execution: true
+  review_scope:
+    economy:
+      - Tetribit earnings compared with pull, slot, crafting, and upgrade costs.
+      - Whether earlier earning methods remain useful.
+      - Whether progression costs cause unreasonable grind or inflation.
+    companions:
+      - Class identity and viability.
+      - Rarity versus actual usefulness.
+      - Ability strength, trigger frequency, and stacking.
+      - Awakened bonuses and trait strength.
+      - Duplicate usefulness.
+      - Whether one companion or build dominates all others.
+    progression:
+      - Companion Slot capacity and occupied-slot thresholds.
+      - Availability of companions before each area gate.
+      - Slot expansion affordability and pacing.
+      - Quest difficulty and reward value.
+      - Area difficulty and resource availability.
+      - Equipment and charm power relative to progression stage.
+    systems:
+      - Whether new mechanics interact meaningfully with existing mechanics.
+      - Whether any system is redundant, confusing, or unnecessary.
+      - Whether the player has clear next goals without excessive grind.
+    visuals:
+      - UI consistency and readability.
+      - Layout problems caused by added content.
+      - Obsolete or inconsistent art and effects.
+      - Performance and frame responsiveness.
+  review_actions:
+    - Revisit relevant previous changes and inspect the current implementation rather than relying only on old log descriptions.
+    - Use gameplay evidence, tests, and documented balance values where available.
+    - Correct overpowered, underpowered, redundant, misleading, or broken systems.
+    - Rebalance old content when new systems have changed the overall economy or power curve.
+    - Improve old visuals when they no longer match the current interface.
+    - Record what changed, why it changed, and any expected side effects.
+    - Do not change values arbitrarily; explain the rationale in the balance notes.
+  persistence:
+    - Track the number of successful development executions since the last full review in ROADMAP.md or an equivalent existing file.
+    - Reset the counter only after a full review has been completed and documented.
+    - Run a full review immediately if a major new system significantly changes progression or balance, even if four executions have not passed.
+
+daily_workflow:
+  sequence:
+    - step: Inspect repository and current state
+      actions:
+        - Read this specification and all project documentation.
+        - Inspect source code, current git status, tests, and recent development history where available.
+        - Identify implemented, incomplete, broken, and planned features.
+    - step: Perform a lightweight review
+      actions:
+        - Check for obvious regressions from recent updates.
+        - Check whether current systems are balanced and visually consistent.
+        - Check whether a full review is due.
+    - step: Choose one coherent task
+      actions:
+        - Select the highest-priority task supported by the current project state.
+        - Check dependencies and avoid duplicating existing functionality.
+        - Prefer a complete vertical slice: data, logic, UI, persistence, and tests as applicable.
+        - If a full review is due, prioritize the review over unrelated new content.
+    - step: Implement the task
+      actions:
+        - Make focused changes that follow the existing architecture and conventions.
+        - Reuse existing utilities and systems where appropriate.
+        - Keep balance values centralized where practical.
+        - Update player-facing explanations and UI alongside the underlying mechanic.
+        - Avoid unrelated refactoring.
+    - step: Test and verify
+      actions:
+        - Run the project's available build, test, lint, and formatting checks as appropriate.
+        - Launch or run the game when the environment supports it.
+        - Test the new feature and its interactions with existing systems.
+        - Check standard Tetris controls, piece placement, line clears, scoring, game over, and restart behavior.
+        - Check save/load behavior when persistent data is affected.
+        - Fix regressions introduced by the current changes.
+    - step: Update documentation
+      actions:
+        - Update the game design document when mechanics or design decisions change.
+        - Update the roadmap and feature status.
+        - Append a dated development log entry.
+        - Record balance changes and rationale.
+        - Record tests run and any limitations.
+    - step: Leave the repository in a clear state and prepare the daily report
+      actions:
+        - Ensure changes are saved in the working tree.
+        - Report any known issues honestly.
+        - Identify the next logical task without starting unrelated work.
+        - Prepare three ranked, concrete feature suggestions to consider in future executions, following the end-of-execution reporting rules.
+        - Put Potential_Features_To_Consider as the final section of the user-facing daily report.
+
+  task_selection_priority:
+    - Data loss, security, crash, or build-breaking defects.
+    - Regressions in core Tetris gameplay.
+    - Broken or incomplete recently introduced features.
+    - Required integration between existing systems.
+    - Due balance and visual review.
+    - A complete new progression or gameplay feature.
+    - UI polish, accessibility, and performance improvements.
+    - Low-priority cosmetic additions.
+  execution_limits:
+    - Choose one main objective per execution.
+    - Do not start a large system if it cannot be completed and tested within the current task scope.
+    - Split large systems into documented, independently usable steps.
+    - A maintenance, balancing, or visual-review execution is a valid and valuable update; do not add a new feature just to claim that something new was added.
+    - If no safe code change is justified, document the findings and propose the next task rather than making an unnecessary change.
+
+project_documentation:
+  preferred_files:
+    game_design: GAME_DESIGN.md
+    roadmap: ROADMAP.md
+    development_log: DEVELOPMENT_LOG.md
+    balance_notes: BALANCE.md
+  rules:
+    - Reuse and update existing documentation if equivalent files already exist.
+    - Do not create duplicate documentation files with different names for the same purpose.
+    - GAME_DESIGN.md records implemented mechanics and settled design decisions; clearly label ideas that are only planned.
+    - ROADMAP.md tracks completed, in-progress, blocked, and planned work, plus the full-review counter.
+    - DEVELOPMENT_LOG.md records each execution, changes, tests, and known limitations.
+    - BALANCE.md records important economy values, rarity rates, area thresholds, costs, rewards, ability limits, and the rationale for balance changes.
+    - Documentation must reflect the actual implementation; do not mark a feature complete when it is only partially implemented.
+
+quality_gates:
+  feature_completion:
+    - The feature has a clear player-facing purpose.
+    - The underlying logic is implemented.
+    - The UI explains the feature and exposes its required interactions.
+    - The feature integrates with relevant existing systems.
+    - Costs, rewards, triggers, limits, and stacking rules are defined.
+    - Persistent data is saved and loaded correctly when applicable.
+    - Existing gameplay has not regressed.
+    - Relevant tests pass, or unavailable tests and remaining risks are documented.
+    - Documentation is updated.
+  regression_checks:
+    - The game builds or the reason it cannot build is documented.
+    - The game starts or the reason it cannot start is documented.
+    - Core Tetris controls and board behavior remain functional.
+    - No existing player progress is lost.
+    - No feature is represented as complete when it is still a placeholder.
+  useful_automated_tests:
+    - Rarity probabilities total exactly 100 percent within an appropriate floating-point tolerance.
+    - A pull selects only from the configured companion pool and uses the configured probabilities.
+    - A full companion collection prevents a pull before currency is deducted.
+    - Companion Slot capacity never exceeds 50.
+    - Area unlock thresholds use occupied slots and remain reachable.
+    - Area unlocks remain permanent after being earned.
+    - Duplicate handling never silently destroys a companion.
+    - Ability stacking and trigger rules behave as documented.
+    - Resource and currency rewards do not trigger unintended loops.
+    - Save migrations preserve existing player data.
+    - New level modifiers do not corrupt ordinary Tetris board rules.
+
+implementation_roadmap_guidance:
+  note: >-
+    Use this as a dependency-aware guide, not a rigid schedule. Inspect the
+    current repository and skip any stage whose systems already exist.
+  phases:
+    - name: Stabilize the Tetris foundation
+      goals:
+        - Understand and test the original Tetris implementation.
+        - Establish safe extension points for scoring, rewards, levels, and UI.
+        - Establish or verify player save data and project documentation.
+    - name: Establish the core progression loop
+      goals:
+        - Add Tetribit rewards tied to Tetris performance.
+        - Add companion data, classes, rarities, and acquisition.
+        - Add the 25-slot companion collection and expansion path up to 50 slots.
+        - Add area unlocking based primarily on occupied companion slots.
+        - Add a basic companion collection interface.
+    - name: Make builds meaningful
+      goals:
+        - Add companion abilities and leveling.
+        - Add class synergies and level specialization.
+        - Add Awakened companions, traits, and useful duplicate handling.
+        - Verify that different builds are viable.
+    - name: Add exploration and direction
+      goals:
+        - Add areas and levels with distinct themes and rewards.
+        - Add NPCs and multi-stage questlines.
+        - Add high-value permanent quest rewards and Forbidden companions.
+        - Add Level Modifiers and special resource encounters.
+    - name: Add crafting and long-term systems
+      goals:
+        - Add materials, equipment, and crafting.
+        - Add Charms, badges, level mastery, and Resource Generators or their equivalents.
+        - Add special challenge levels and bosses.
+        - Add achievements and collection milestones.
+    - name: Polish and maintain
+      goals:
+        - Rebalance the complete economy and progression curve.
+        - Revisit early areas, companions, quests, and equipment.
+        - Improve visual consistency and performance.
+        - Add further content only where it meaningfully expands player choice.
+
+end_of_execution_report:
+  required_sections:
+    - name: Summary
+      include: The main objective and what changed.
+    - name: Implementation
+      include: Features added, systems modified, and important files changed.
+    - name: Balance_and_visual_review
+      include: Any balance or visual changes, or state that none were needed.
+    - name: Verification
+      include: Build and test commands run, results, and what could not be tested.
+    - name: Documentation
+      include: Documentation files updated.
+    - name: Known_issues
+      include: Remaining defects, limitations, and incomplete work.
+    - name: Next_step
+      include: The single most logical next development objective.
+    - name: Potential_Features_To_Consider
+      include: Three ranked, concrete feature suggestions for possible future updates, with rationale, dependencies, scope, and balance or implementation risks. These are suggestions only, not claims of completed work.
+  reporting_rules:
+    - Be specific and concise.
+    - Distinguish implemented functionality from planned functionality.
+    - Never report a test as passing if it was not run.
+    - Mention any assumptions or unresolved design decisions.
+    - At the end of every daily execution, propose three distinct features or meaningful improvements worth considering for future updates. If fewer than three genuinely useful ideas exist, provide fewer rather than padding the list.
+    - Rank suggestions by expected player value and fit with the current state of the game.
+    - For each suggestion, include: a concise name, what the player would do or experience, how it connects to existing Tetris or progression systems, prerequisites, estimated implementation scope (small, medium, or large), and likely balance or technical risks.
+    - Suggestions must be original to this game, compatible with the no-monetization rules, and use the approved player-facing terminology.
+    - Check GAME_DESIGN.md, ROADMAP.md, DEVELOPMENT_LOG.md, and prior suggestions to avoid proposing features that already exist, are already planned, or were repeatedly rejected.
+    - Do not implement a suggested feature merely because it appears in the report. It becomes a development task only when selected by the normal task-priority process in a later execution.
+    - Include at least one suggestion that improves an existing system when appropriate; suggestions do not all need to be entirely new mechanics.
+    - Add especially promising ideas to the proposed backlog in ROADMAP.md only when they fit the current roadmap; clearly mark them as proposals rather than committed work.
+
+final_design_principles:
+  - Tetris remains the central activity, not a disposable source of currency.
+  - Companions create strategic variety and collection goals.
+  - Filling and expanding the companion collection is the primary gate for discovering new areas.
+  - Areas, companions, quests, resources, and equipment must reinforce one another.
+  - Players should have multiple ways to make progress; pulls must not be the only route to companions.
+  - Skill, planning, and experimentation should matter more than luck or repetitive grinding.
+  - Rare rewards should feel special without being mandatory for normal progression.
+  - Old content must be revisited and improved as the game grows.
+  - Every update should leave the project more complete, stable, understandable, or polished than it was before.

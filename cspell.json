@@ -11,7 +11,12 @@
     "Dependabot",
     "Ubuntu",
     "npm",
-    "Node.js"
+    "Node.js",
+    "Gigatrits",
+    "Tetribit",
+    "Tetribits",
+    "tetromino",
+    "tetrominoes"
   ],
   "ignorePaths": [
     "node_modules/**",
