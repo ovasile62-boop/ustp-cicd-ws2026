@@ -1,4 +1,4 @@
-# USTP CI/CD Tetris (Vector Blocks)
+# Gigatrits (USTP CI/CD Tetris)
 
 [![Build](https://github.com/ovasile62-boop/ustp-cicd-ws2026/actions/workflows/build.yml/badge.svg?event=push)](https://github.com/ovasile62-boop/ustp-cicd-ws2026/actions/workflows/build.yml)
 [![Publish](https://github.com/ovasile62-boop/ustp-cicd-ws2026/actions/workflows/publish.yml/badge.svg)](https://github.com/ovasile62-boop/ustp-cicd-ws2026/actions/workflows/publish.yml)
