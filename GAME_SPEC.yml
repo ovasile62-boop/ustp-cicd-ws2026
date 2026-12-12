@@ -18,6 +18,13 @@ project:
   secondary_inspirations:
     - The Battle Cats
     - Other collection-driven RPGs
+    - >-
+      Cookie Clicker (mild, optional inspiration only; never mention it in
+      player-facing text). Borrow its ideas only where they help, for example
+      clearly readable upgrade lists, costs that grow along a smooth curve,
+      milestone bonuses, satisfying number growth, and an always-visible next
+      goal. Do not copy its names, art, jokes, or mechanics, and do not turn
+      Gigatrits into a game that plays itself; Tetris stays the central activity.
   design_goal: >-
     Recreate the satisfaction of gradually growing a collection, discovering
     useful combinations, unlocking new areas, and improving a build. Adapt the
@@ -46,6 +53,8 @@ terminology_and_originality:
     resource_events: Resource Cache Events
     passive_resource_devices: Resource Generators
     equippable_permanent_bonuses: Charms
+    optimal_play_rate: Flow
+    optimal_play_indicator: Flow Meter
   prohibited_player_facing_terms:
     - bee
     - bees
@@ -431,7 +440,7 @@ npcs_and_quests:
     - Discover companions or reach a companion collection-capacity milestone.
   design_rules:
     - Use varied objectives rather than repeating large currency-collection requirements.
-    - Explain unfamiliar mechanics before asking the player to use them.
+    - Explain unfamiliar mechanics before asking the player to use them, through short NPC dialogue, one idea at a time, that the player can read again by talking to the NPC.
     - Prefer quest chains with a clear sense of progression and payoff.
     - Quest requirements must be achievable with companions and areas available at that point.
     - Track progress automatically where practical.
@@ -567,6 +576,14 @@ long_term_progression:
       - Any permanent prestige reward must justify what is being reset.
 
 visuals_and_performance:
+  priority:
+    level: lowest of all feature areas
+    rules:
+      - Graphics are the least important part of the game. Gameplay, balance, progression, and clarity always come first.
+      - New features still need basic, readable visuals (icons, simple effects, clear states) in the existing style, so a feature is not complete without them.
+      - Aim for good enough: readable, consistent, and performant. Do not spend a large share of an execution on art, animation, particles, or restyling.
+      - Do not choose a task whose main purpose is visual improvement unless a visual review is due, readability or consistency is actually broken, or nothing more valuable is available.
+      - Do one visual pass per feature and leave further polish for a later review.
   rendering:
     requirement: Software-compatible rendering; do not introduce a rendering path that requires hardware acceleration.
     prohibited_technologies_where_they_require_gpu_acceleration:
@@ -593,7 +610,7 @@ visuals_and_performance:
       - Visual effects must remain performant on the target hardware.
       - Do not add effects that obscure falling pieces, the playfield, or important information.
       - Revisit old screens when new systems make the interface inconsistent or crowded.
-      - Update old visuals when they no longer match the quality or visual language of newer content.
+      - Update old visuals only when they hurt readability, clearly clash with newer content, or hurt performance. Do not redraw art for its own sake.
 
 save_data_and_compatibility:
   requirements:
@@ -605,11 +622,82 @@ save_data_and_compatibility:
     - Keep new systems compatible with the existing save mechanism.
     - Test saving and loading after introducing progression, inventory, companion, or equipment data.
 
+pacing_and_flow:
+  priority: >-
+    Game balance and pacing deserve more attention than any other kind of
+    polish. Any execution that changes earnings, costs, rewards, drop rates,
+    power, or unlock requirements must check the pacing targets below before it
+    is finished, and must fix any target that its change breaks.
+  flow_definition:
+    player_facing_name: Flow
+    meaning: >-
+      Flow is the rate of progress achieved by playing as close to perfectly as
+      possible with the gear, Companions, Charms, upgrades, and Areas the player
+      currently has. Pacing targets are measured in hours of Flow, never in hours
+      of average or careless play.
+    rules:
+      - Players who play less efficiently simply take longer; nothing is taken away from them for playing casually.
+      - Flow is a design measure and a feedback tool for the player. It must never block progress or be required to advance.
+  significant_upgrade:
+    meaning: >-
+      A permanent step that clearly changes what the player can do or how strong
+      they are, for example opening a new Area, reaching a Companion Slot
+      milestone, getting an Awakened Companion, or unlocking a new equipment or
+      Charm tier.
+    rules:
+      - List the game's significant upgrades, grouped by stage, in BALANCE.md and keep the list current.
+      - Smaller upgrades may come faster, but they should lead toward the significant ones instead of replacing them.
+  targets_in_hours_of_flow:
+    early_game:
+      time_to_next_significant_upgrade: at most 0.5 hours of Flow
+      strictness: hard ceiling
+    mid_game:
+      time_to_next_significant_upgrade: about 24 hours of Flow
+      strictness: target with a documented tolerance
+    end_game:
+      time_to_next_significant_upgrade: about 1 week (168 hours) of Flow
+      strictness: target with a documented tolerance
+    stage_rules:
+      - Define in BALANCE.md where the early, mid, and end game begin and end, based on Areas and progression gates, and keep those definitions current as content is added.
+      - Use a documented tolerance for the mid and end game targets; plus or minus 25 percent is a sensible default. The early game ceiling has no tolerance.
+      - Only the stages that exist in the game need to meet their targets. Do not add filler content just to reach a later stage.
+      - Design costs and rewards in the early game so that later stages can reach their targets without rewriting the early game.
+  how_to_balance:
+    - Keep every earning rate, cost, reward, and threshold in centralized data or configuration files.
+    - Keep a simple written model in BALANCE.md of the optimal earning rate per hour of Flow for each stage and gear level, and derive the time to each gate as the remaining requirement divided by that rate.
+    - You cannot playtest, so rely on the model and on automated tests. Never claim that a time was measured in play.
+    - Add automated tests that check the modeled Flow time of every significant upgrade against its stage target, so that later changes cannot silently break pacing.
+    - Long waits must be filled with varied, meaningful goals running in parallel (quests, collection, crafting, builds), not repeated identical grinding.
+    - Prefer smooth cost curves without sudden spikes, and milestone bonuses that make progress feel good. Cookie Clicker style curves are a useful reference where they help.
+    - When a new system changes the overall economy or power curve, rerun the pacing checks and rebalance old content as needed.
+    - Do not change a balance value without recording the reason in BALANCE.md.
+  flow_meter_ui:
+    purpose: >-
+      Show the player, at a glance, how well they are playing compared with the
+      best they could do with their current gear.
+    rules:
+      - Provide one simple Flow Meter on the HUD that shows the player's recent earning rate as a percentage of the modeled optimal rate for their current gear, capped at 100 percent.
+      - Smooth the value over a recent window so that it does not flicker, and also provide the value as accessible text.
+      - Because the reference rate depends on current gear, a player with weak gear who plays perfectly must see 100 percent.
+      - Place it where it does not cover the playfield, and keep it visually simple.
+      - Never punish a low reading; it is feedback only.
+  progression_gates_ui:
+    rules:
+      - Keep one compact progress panel in the menu with only the most important information: the Flow Meter reading, the next significant upgrade or gate, and how far the player is toward each of its requirements.
+      - Gates must be clear and concrete, for example the number of occupied Companion Slots out of the number required.
+      - Do not build encyclopedia menus, long tutorial screens, or walls of text.
+  npc_explanations:
+    rules:
+      - Explain Flow, the Flow Meter, progression gates, and new mechanics through NPC dialogue, one short idea at a time, when the mechanic becomes relevant.
+      - Let the player talk to an NPC again to re-read an explanation, so the menu does not need a manual.
+      - Use only glossary terms in this dialogue.
+
 balance_and_review:
   review_cadence:
     full_review_every_successful_executions: 4
     full_review_overrides_new_feature_work: true
     lightweight_review_every_execution: true
+    pacing_check_every_execution: true
   review_scope:
     economy:
       - Tetribit earnings compared with pull, slot, crafting, and upgrade costs.
@@ -633,6 +721,10 @@ balance_and_review:
       - Whether new mechanics interact meaningfully with existing mechanics.
       - Whether any system is redundant, confusing, or unnecessary.
       - Whether the player has clear next goals without excessive grind.
+    pacing:
+      - Modeled Flow time to each upcoming significant upgrade compared with the stage targets in pacing_and_flow.
+      - Whether the Flow Meter's modeled optimal rate still matches the real earning rates.
+      - Whether gates and NPC explanations still make the next goal clear.
     visuals:
       - UI consistency and readability.
       - Layout problems caused by added content.
@@ -643,7 +735,7 @@ balance_and_review:
     - Use gameplay evidence, tests, and documented balance values where available.
     - Correct overpowered, underpowered, redundant, misleading, or broken systems.
     - Rebalance old content when new systems have changed the overall economy or power curve.
-    - Improve old visuals when they no longer match the current interface.
+    - Improve old visuals only when they hurt readability, clearly clash with the current interface, or hurt performance.
     - Record what changed, why it changed, and any expected side effects.
     - Do not change values arbitrarily; explain the rationale in the balance notes.
   persistence:
@@ -704,9 +796,10 @@ daily_workflow:
     - Regressions in core Tetris gameplay.
     - Broken or incomplete recently introduced features.
     - Required integration between existing systems.
-    - Due balance and visual review.
+    - Due balance and pacing review, or any pacing target that is currently violated.
     - A complete new progression or gameplay feature.
-    - UI polish, accessibility, and performance improvements.
+    - Accessibility, usability, and performance improvements.
+    - Due visual review and UI polish (keep these small).
     - Low-priority cosmetic additions.
   execution_limits:
     - Choose one main objective per execution.
@@ -727,7 +820,7 @@ project_documentation:
     - GAME_DESIGN.md records implemented mechanics and settled design decisions; clearly label ideas that are only planned.
     - ROADMAP.md tracks completed, in-progress, blocked, and planned work, plus the full-review counter.
     - DEVELOPMENT_LOG.md records each execution, changes, tests, and known limitations.
-    - BALANCE.md records important economy values, rarity rates, area thresholds, costs, rewards, ability limits, and the rationale for balance changes.
+    - BALANCE.md records important economy values, rarity rates, area thresholds, costs, rewards, ability limits, and the rationale for balance changes. It also records the Flow pacing model, its assumptions, the stage definitions, and the modeled Flow hours to each significant upgrade.
     - Documentation must reflect the actual implementation; do not mark a feature complete when it is only partially implemented.
 
 quality_gates:
@@ -737,6 +830,8 @@ quality_gates:
     - The UI explains the feature and exposes its required interactions.
     - The feature integrates with relevant existing systems.
     - Costs, rewards, triggers, limits, and stacking rules are defined.
+    - The pacing impact is checked against the Flow targets, and BALANCE.md is updated when earnings, costs, or power changed.
+    - The feature has basic readable visuals in the existing style; do not over-invest beyond that.
     - Persistent data is saved and loaded correctly when applicable.
     - Existing gameplay has not regressed.
     - Relevant tests pass, or unavailable tests and remaining risks are documented.
@@ -758,6 +853,8 @@ quality_gates:
     - Ability stacking and trigger rules behave as documented.
     - Resource and currency rewards do not trigger unintended loops.
     - Save migrations preserve existing player data.
+    - For every significant upgrade, the modeled Flow time to reach it lies inside its stage target (the early game is never above 0.5 hours).
+    - The Flow Meter never exceeds 100 percent, handles zero play time, and adapts when the player's gear changes.
     - New level modifiers do not corrupt ordinary Tetris board rules.
 
 implementation_roadmap_guidance:
@@ -809,7 +906,7 @@ end_of_execution_report:
     - name: Implementation
       include: Features added, systems modified, and important files changed.
     - name: Balance_and_visual_review
-      include: Any balance or visual changes, or state that none were needed.
+      include: Any balance, pacing, or visual changes, including the modeled Flow time to the next significant upgrade after the change, or state that none were needed.
     - name: Verification
       include: Build and test commands run, results, and what could not be tested.
     - name: Documentation
@@ -844,3 +941,5 @@ final_design_principles:
   - Rare rewards should feel special without being mandatory for normal progression.
   - Old content must be revisited and improved as the game grows.
   - Every update should leave the project more complete, stable, understandable, or polished than it was before.
+  - Pacing is measured in Flow: at most half an hour to a significant upgrade in the early game, about a day in the mid game, and about a week in the end game.
+  - Balance and clarity matter more than graphics. Visuals must be readable and consistent, but they are the lowest priority.
