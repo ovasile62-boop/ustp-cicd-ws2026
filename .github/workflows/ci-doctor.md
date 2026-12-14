@@ -1,4 +1,5 @@
 ---
+model-routing: false
 description: |
   Investigates failed GitHub Actions runs, identifies root causes from job logs
   and repository context, and reports actionable remediation while consolidating
