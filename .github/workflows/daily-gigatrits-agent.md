@@ -1,5 +1,5 @@
 ---
-model-routing: false
+engine: claude
 on:
   schedule: daily
 
