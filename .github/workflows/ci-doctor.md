@@ -5,11 +5,13 @@ description: |
   duplicate failures.
 
 on:
+  workflow_dispatch:
   workflow_run:
-    workflows: ["CI"]
+    workflows: ["Your CI workflow name"]
     types: [completed]
-    branches: [main]
-
+    branches:
+      - main
+      
 if: ${{ github.event.workflow_run.conclusion == 'failure' }}
 
 permissions:
